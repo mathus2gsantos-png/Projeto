@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cadastro de Universitário - Transporte (Com QR e Presença)</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+
+  <style>
+    :root{--glass: rgba(255,255,255,0.06);}
+    body{
+      background: linear-gradient(135deg,#0055aa,#2e3335);
+      min-height:100vh;
+      display:flex;
+      flex-direction:column;
+      color:#fff;
+      font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+    }
+    .card{
+      border-radius:15px;
+      box-shadow:0 6px 30px rgba(0,0,0,.4);
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.02));
+      color: #eceff1;
+    }
+    header h1{ color: #fff; font-weight:700; letter-spacing:.3px;}
+    footer{ color:#fff; text-align:center; margin-top:auto; padding:12px; font-size:13px;}
+    .fade-in{ animation: fadeIn 1.2s ease-in-out; }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:none} }
+
+    /* Scanner area */
+    #reader { width:100%; min-height:250px; border-radius:12px; overflow:hidden; background:#000; }
+
+    /* Small screens tweak */
+    @media (max-width:768px){
+      #reader { min-height:360px; }
+    }
+
+    .qr-preview { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    .small-muted { color: #cfd8dc; font-size:13px; }
+    .btn-ghost { background: transparent; border:1px solid rgba(255,255,255,0.08); color:inherit; }
+    table.data-table td, table.data-table th { vertical-align: middle; }
+  </style>
+</head>
+<body>
+  <header class="text-center p-4 animate__animated animate__fadeInDown">
+    <h1>Cadastro & Presença — Transporte Universitário</h1>
+    <p class="small-muted">Registre QR da carteirinha e faça leitura pelo celular (embarque/desembarque automático).</p>
+  </header>
+
+  <div class="container my-4">
+    <div class="card p-4">
+      <h2 class="h5 mb-3 text-center">1. Cadastro do Estudante (gera QR)</h2>
+
+      <form id="form-cadastro" class="row g-3">
+        <!-- Dados Pessoais -->
+        <div class="col-12 col-md-6">
+          <label class="form-label">Nome Completo</label>
+          <input id="nome" class="form-control" required>
+        </div>
+
+        <div class="col-12 col-md-6">
+            <label class="form-label">Nome da Mãe</label>
+            <input id="nome da mae" class="form-control" required>
+          </div>
+
+          <div class="col-12 col-md-6">
+            <label class="form-label">Nome do Pai</label>
+            <input id="nome do pai" class="form-control" required>
+          </div>
+
+          <div class="col-6 col-md-3">
+            <label class="form-label">Quantas pessoas moram com Você?</label>
+            <input id="telefone" class="form-control" required>
+          </div>
+
+          <div class="col-6 col-md-3">
+            <label class="form-label">Renda Por Salario Minimo (1.518R$) </label>
+            <input id="telefone" class="form-control" required>
+          </div>
+
+        <div class="col-6 col-md-3">
+          <label class="form-label">CPF</label>
+          <input id="cpf" class="form-control" required>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label">RG</label>
+          <input id="rg" class="form-control" required>
+        </div>
+
+        <div class="col-6 col-md-3">
+          <label class="form-label">Data Nasc</label>
+          <input id="nascimento" type="date" class="form-control" required>
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label">Telefone</label>
+          <input id="telefone" class="form-control" required>
+        </div>
+        <div class="col-12 col-md-6">
+          <label class="form-label">E-mail</label>
+          <input id="email" type="email" class="form-control" required>
+        </div>
+
+        <!-- Endereço -->
+        <div class="col-12">
+          <label class="form-label">Endereço Completo</label>
+          <input id="endereco" class="form-control" placeholder="Rua, Nº, Bairro, Cidade - Estado" required>
+        </div>
+
+        <!-- Acadêmico -->
+        <div class="col-6 col-md-3">
+          <label class="form-label">Universidade</label>
+          <input id="universidade" class="form-control">
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label">Curso</label>
+          <input id="curso" class="form-control">
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label">Semestre</label>
+          <input id="semestre" class="form-control">
+        </div>
+        <div class="col-6 col-md-3">
+          <label class="form-label">Turno</label>
+          <select id="turno" class="form-select">
+            <option>Manhã</option><option>Tarde</option><option>Noite</option><option>Integral</option>
+          </select>
+        </div>
+
+        <div class="col-12 d-flex gap-2">
+          <button id="btn-cadastrar" class="btn btn-primary">Salvar & Gerar QR</button>
+          <button id="btn-limpar-form" type="button" class="btn btn-ghost">Limpar</button>
+        </div>
+
+        <div class="col-12">
+          <div class="qr-preview" id="qr-container"></div>
+          <div class="small-muted mt-2">QR gerado contém um ID único do estudante. Salve/Imprima para a carteirinha.</div>
+        </div>
+      </form>
+    </div>
+
+    <!-- Scanner & registrar -->
+    <div class="card p-4 mt-4">
+      <h2 class="h5 mb-3 text-center">2. Leitor de QR (mobile)</h2>
+
+      <div class="row">
+        <div class="col-md-6 mb-3">
+          <div id="reader"></div>
+          <div class="d-flex gap-2 mt-2">
+            <button id="btn-start" class="btn btn-success">Iniciar Scanner</button>
+            <button id="btn-stop" class="btn btn-danger">Parar Scanner</button>
+            <button id="btn-soft-simulate" class="btn btn-outline-light">Simular Scan (teste)</button>
+          </div>
+          <div class="small-muted mt-2">Ao escanear, o sistema registrará automaticamente embarque/desembarque e salvará no histórico.</div>
+        </div>
+
+        <div class="col-md-6">
+          <h3 class="h6">Último evento</h3>
+          <div id="last-event" class="p-3" style="background:var(--glass); border-radius:8px; min-height:70px;">
+            <div class="small-muted">Nenhum evento ainda.</div>
+          </div>
+
+          <hr class="my-3"/>
+
+          <h3 class="h6">Ações rápidas</h3>
+          <div class="d-grid gap-2">
+            <button id="btn-export-events" class="btn btn-outline-light">Exportar histórico (CSV)</button>
+            <button id="btn-export-students" class="btn btn-outline-light">Exportar estudantes (CSV)</button>
+            <button id="btn-reset-data" class="btn btn-ghost">Resetar dados locais</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lista de estudantes e presenças -->
+    <div class="card p-4 mt-4">
+      <h2 class="h5 mb-3 text-center">3. Painel — Estudantes & Frequência</h2>
+
+      <div class="mb-3">
+        <input id="search" class="form-control" placeholder="Pesquisar por nome ou ID..."/>
+      </div>
+
+      <div class="table-responsive" style="max-height:420px; overflow:auto;">
+        <table class="table table-borderless data-table">
+          <thead>
+            <tr>
+              <th>QR ID</th><th>Nome</th><th>Curso</th><th>Último Status</th><th>Embarques</th><th>Desembarques</th><th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    Sistema de Transporte Universitário — leitura por QR (versão local). Desenvolvido para uso móvel.
+  </footer>
+
+  <!-- Bibliotecas -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/minified/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    /*****************************************
+     * Estrutura de armazenamento (localStorage)
+     * students: mapa id -> student object
+     * events: array de eventos {idStudent, tipo:"embarque"|"desembarque", timestamp, lat?, lng?}
+     *****************************************/
+    const LS_STUDENTS = 'ut_students_v1';
+    const LS_EVENTS = 'ut_events_v1';
+
+    // UTIL: carregar / salvar
+    function loadStudents(){ return JSON.parse(localStorage.getItem(LS_STUDENTS) || '{}'); }
+    function saveStudents(obj){ localStorage.setItem(LS_STUDENTS, JSON.stringify(obj)); }
+    function loadEvents(){ return JSON.parse(localStorage.getItem(LS_EVENTS) || '[]'); }
+    function saveEvents(arr){ localStorage.setItem(LS_EVENTS, JSON.stringify(arr)); }
+
+    // Gera um ID curto único para QR (base36 do timestamp + rand)
+    function generateId(name){
+      const ts = Date.now().toString(36);
+      const rand = Math.floor(Math.random()*1679616).toString(36);
+      return `${ts}-${rand}`;
+    }
+
+    // Gera QR visual no container (usa qrcodejs)
+    function generateQrImage(container, text){
+      container.innerHTML = ''; // limpa
+      const div = document.createElement('div');
+      new QRCode(div, { text, width:128, height:128 });
+      const lbl = document.createElement('div');
+      lbl.className = 'small-muted';
+      lbl.style.marginLeft = '8px';
+      lbl.innerText = text;
+      const wrapper = document.createElement('div');
+      wrapper.style.display='flex';
+      wrapper.style.alignItems='center';
+      wrapper.appendChild(div); wrapper.appendChild(lbl);
+      container.appendChild(wrapper);
+    }
+
+    // Adiciona estudante
+    function addStudent(data){
+      const students = loadStudents();
+      const id = generateId(data.nome||'anon');
+      students[id] = {
+        id, 
+        nome: data.nome||'',
+        cpf: data.cpf||'',
+        rg: data.rg||'',
+        nascimento: data.nascimento||'',
+        telefone: data.telefone||'',
+        email: data.email||'',
+        endereco: data.endereco||'',
+        universidade: data.universidade||'',
+        curso: data.curso||'',
+        semestre: data.semestre||'',
+        turno: data.turno||'',
+        createdAt: new Date().toISOString(),
+        lastStatus: null // 'onboard' or null
+      };
+      saveStudents(students);
+      return students[id];
+    }
+
+    // Registrar evento automaticamente: alterna embarque/desembarque
+    async function registerScan(idScanned){
+      const students = loadStudents();
+      const events = loadEvents();
+      const student = students[idScanned];
+      const ts = new Date().toISOString();
+
+      // obter localização (opcional) - tenta, mas não bloqueia
+      let lat=null, lng=null;
+      try{
+        const pos = await new Promise((res,rej)=>{
+          if(!navigator.geolocation) return rej('no geo');
+          let done=false;
+          navigator.geolocation.getCurrentPosition(p=>{
+            if(done) return;
+            done=true; res(p.coords);
+          }, err=>{
+            if(done) return;
+            done=true; rej(err);
+          }, {timeout:3000});
+        });
+        lat = pos.latitude; lng = pos.longitude;
+      }catch(e){ /* não crítico */ }
+
+      if(!student){
+        // estudante não encontrado: criar registro mínimo (opcional) e avisar
+        const newStudent = {
+          id: idScanned,
+          nome: 'Desconhecido (scan não cadastrado)',
+          cpf:'',
+          rg:'',
+          createdAt: ts,
+          lastStatus: null
+        };
+        students[idScanned] = newStudent;
+        saveStudents(students);
+        // registramos embarque como padrão
+        const ev = { idStudent: idScanned, tipo: 'embarque', timestamp: ts, lat, lng };
+        events.push(ev); saveEvents(events);
+        updateLastEventDisplay(ev, newStudent);
+        renderStudentsTable();
+        return { ok:false, message:'QR não cadastrado. Estudante criado temporariamente e marcado como embarque.' };
+      }
+
+      // lógica de alternância: se lastStatus === 'onboard' => novo evento = desembarque; caso contrário embarque
+      const last = student.lastStatus;
+      const nextTipo = (last === 'onboard') ? 'desembarque' : 'embarque';
+      // Atualiza status do estudante
+      student.lastStatus = (nextTipo === 'embarque') ? 'onboard' : null;
+      students[idScanned] = student;
+      saveStudents(students);
+
+      const ev = { idStudent: idScanned, tipo: nextTipo, timestamp: ts, lat, lng };
+      events.push(ev);
+      saveEvents(events);
+
+      updateLastEventDisplay(ev, student);
+      renderStudentsTable();
+
+      return { ok:true, event: ev };
+    }
+
+    
+    function updateLastEventDisplay(ev, student){
+      const el = document.getElementById('last-event');
+      el.innerHTML = '';
+      const sname = student?.nome || ev.idStudent;
+      const dt = new Date(ev.timestamp).toLocaleString();
+      const p = document.createElement('div');
+      p.innerHTML = `<strong>${sname}</strong> — <span class="small-muted">${ev.idStudent}</span><br/>
+                     ${ev.tipo.toUpperCase()} em <em>${dt}</em>`;
+      if(ev.lat && ev.lng){
+        const loc = document.createElement('div');
+        loc.className='small-muted';
+        loc.innerText = `Lat: ${ev.lat.toFixed(5)} Lng: ${ev.lng.toFixed(5)}`;
+        p.appendChild(loc);
+      }
+      el.appendChild(p);
+    }
+
+    
+    function renderStudentsTable(filter=''){
+      const tbody = document.getElementById('students-tbody');
+      tbody.innerHTML = '';
+      const students = loadStudents();
+      const events = loadEvents();
+      const list = Object.values(students);
+      const q = filter.trim().toLowerCase();
+
+      
+      const counters = {};
+      for(const ev of events){
+        if(!counters[ev.idStudent]) counters[ev.idStudent] = { embarque:0, desembarque:0 };
+        if(ev.tipo === 'embarque') counters[ev.idStudent].embarque++;
+        else if(ev.tipo === 'desembarque') counters[ev.idStudent].desembarque++;
+      }
+
+      const filtered = list.filter(s=>{
+        if(!q) return true;
+        return (s.nome && s.nome.toLowerCase().includes(q)) || (s.id && s.id.toLowerCase().includes(q));
+      }).sort((a,b)=> (a.nome||'').localeCompare(b.nome||''));
+      for(const s of filtered){
+        const cnt = counters[s.id] || {embarque:0,desembarque:0};
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td style="min-width:170px"><code>${s.id}</code></td>
+          <td>${s.nome || '-'}</td>
+          <td>${s.curso || '-'}</td>
+          <td>${s.lastStatus === 'onboard' ? '<span class="badge bg-success">A bordo</span>' : '<span class="badge bg-secondary">Vivo</span>'}</td>
+          <td>${cnt.embarque}</td>
+          <td>${cnt.desembarque}</td>
+          <td>
+            <button data-id="${s.id}" class="btn btn-sm btn-outline-light btn-view">Ver</button>
+            <button data-id="${s.id}" class="btn btn-sm btn-ghost btn-history">Histórico</button>
+            <button data-id="${s.id}" class="btn btn-sm btn-danger btn-delete">Apagar</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      }
+      
+      tbody.querySelectorAll('.btn-view').forEach(b=>{
+        b.addEventListener('click', (ev)=>{
+          const id = ev.currentTarget.dataset.id;
+          const s = loadStudents()[id];
+          alert(`ID: ${s.id}\nNome: ${s.nome}\nEmail: ${s.email}\nTelefone: ${s.telefone}\nUniversidade: ${s.universidade}\nCurso: ${s.curso}`);
+        });
+      });
+      tbody.querySelectorAll('.btn-history').forEach(b=>{
+        b.addEventListener('click', (ev)=>{
+          const id = ev.currentTarget.dataset.id;
+          const events = loadEvents().filter(e=>e.idStudent===id);
+          if(events.length===0){ alert('Sem eventos para esse estudante.'); return; }
+          const rows = events.map(e=> `${new Date(e.timestamp).toLocaleString()} — ${e.tipo} ${e.lat? `(${e.lat.toFixed(4)},${e.lng.toFixed(4)})` : ''}` );
+          alert(`Histórico para ${id}:\n\n` + rows.join('\n'));
+        });
+      });
+      tbody.querySelectorAll('.btn-delete').forEach(b=>{
+        b.addEventListener('click', (ev)=>{
+          const id = ev.currentTarget.dataset.id;
+          if(!confirm('Apagar estudante e eventos relacionados?')) return;
+          const students = loadStudents(); delete students[id]; saveStudents(students);
+          const events = loadEvents().filter(e=> e.idStudent !== id); saveEvents(events);
+          renderStudentsTable(document.getElementById('search').value||'');
+        });
+      });
+    }
+
+    
+    function arrayToCsv(headers, rows){
+      const esc = v => {
+        if(v === null || v === undefined) return '';
+        const s = String(v);
+        if(s.includes('"')||s.includes(',')||s.includes('\n')) return `"${s.replace(/"/g,'""')}"`;
+        return s;
+      };
+      const lines = [headers.map(esc).join(',')];
+      for(const r of rows) lines.push(headers.map(h=>esc(r[h] ?? '')).join(','));
+      return lines.join('\n');
+    }
+
+    
+    function downloadFile(filename, content, mime='text/csv'){
+      const blob = new Blob([content], {type:mime});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      a.remove(); URL.revokeObjectURL(url);
+    }
+
+    
+    let html5QrCode = null;
+    let scannerIsRunning = false;
+    const qrRegionId = "reader";
+    const qrConfig = { fps: 10, qrbox: { width: 300, height: 250 }, disableFlip: false };
+
+    function onScanSuccess(decodedText, decodedResult){
+      
+      if(!decodedText) return;
+      registerScan(decodedText).then(resp=>{
+        
+        navigator.vibrate?.(120);
+      }).catch(err=>{
+        console.error('Erro registro scan', err);
+      });
+    }
+
+    async function startScanner(){
+      if(scannerIsRunning) return;
+      html5QrCode = new Html5Qrcode(qrRegionId, /* verbose= */ false);
+      try{
+        await html5QrCode.start(
+          { facingMode: "environment" },
+          qrConfig,
+          (decodedText, decodedResult) => {
+            
+            html5QrCode.pause(true);
+            onScanSuccess(decodedText, decodedResult);
+            setTimeout(()=> html5QrCode.pause(false), 800);
+          }
+        );
+        scannerIsRunning = true;
+      }catch(err){
+        alert("Erro ao iniciar câmera: " + err);
+        console.error(err);
+      }
+    }
+
+    async function stopScanner(){
+      if(!html5QrCode) return;
+      try{
+        await html5QrCode.stop(); html5QrCode.clear();
+      }catch(e){}
+      html5QrCode = null; scannerIsRunning=false;
+      document.getElementById('reader').innerHTML = '';
+    }
+
+    
+    document.addEventListener('DOMContentLoaded', ()=>{
+      
+      renderStudentsTable();
+      
+      document.getElementById('form-cadastro').addEventListener('submit', (ev)=>{
+        ev.preventDefault();
+        const data = {
+          nome: document.getElementById('nome').value.trim(),
+          cpf: document.getElementById('cpf').value.trim(),
+          rg: document.getElementById('rg').value.trim(),
+          nascimento: document.getElementById('nascimento').value,
+          telefone: document.getElementById('telefone').value.trim(),
+          email: document.getElementById('email').value.trim(),
+          endereco: document.getElementById('endereco').value.trim(),
+          universidade: document.getElementById('universidade').value.trim(),
+          curso: document.getElementById('curso').value.trim(),
+          semestre: document.getElementById('semestre').value.trim(),
+          turno: document.getElementById('turno').value
+        };
+        
+        if(!data.nome || !data.cpf){ alert('Preencha nome e CPF.'); return; }
+        const student = addStudent(data);
+        
+        generateQrImage(document.getElementById('qr-container'), student.id);
+        renderStudentsTable();
+        alert('Estudante cadastrado. Mostre o QR ao leitor para usar.');
+        
+        document.getElementById('form-cadastro').reset();
+      });
+
+      document.getElementById('btn-limpar-form').addEventListener('click', ()=>{
+        document.getElementById('form-cadastro').reset();
+        document.getElementById('qr-container').innerHTML = '';
+      });
+
+      document.getElementById('btn-start').addEventListener('click', ()=> startScanner());
+      document.getElementById('btn-stop').addEventListener('click', ()=> stopScanner());
+      document.getElementById('btn-soft-simulate').addEventListener('click', ()=>{
+        
+        const id = prompt('Digite o QR ID (ou copie de um estudante cadastrado):');
+        if(!id) return;
+        registerScan(id).then(r=>{
+          alert(r.message??'Evento registrado.');
+        });
+      });
+
+      document.getElementById('btn-export-events').addEventListener('click', ()=>{
+        const events = loadEvents();
+        if(events.length===0){ alert('Sem eventos para exportar.'); return; }
+        const rows = events.map(e=>({
+          idStudent: e.idStudent, tipo: e.tipo, timestamp: e.timestamp, lat: e.lat, lng: e.lng
+        }));
+        const csv = arrayToCsv(['idStudent','tipo','timestamp','lat','lng'], rows);
+        downloadFile('presencas_events.csv', csv);
+      });
+
+      document.getElementById('btn-export-students').addEventListener('click', ()=>{
+        const students = Object.values(loadStudents());
+        if(students.length===0){ alert('Sem estudantes.'); return; }
+        const rows = students.map(s=>({
+          id: s.id, nome: s.nome, cpf: s.cpf, rg: s.rg, email: s.email, telefone: s.telefone,
+          universidade: s.universidade, curso: s.curso, createdAt: s.createdAt
+        }));    
+        const csv = arrayToCsv(['id','nome','cpf','rg','email','telefone','universidade','curso','createdAt'], rows);
+        downloadFile('students.csv', csv);
+      });
+
+      document.getElementById('btn-reset-data').addEventListener('click', ()=>{
+        if(!confirm('Resetar todos os dados LOCais (estudantes e eventos)?')) return;
+        localStorage.removeItem(LS_STUDENTS); localStorage.removeItem(LS_EVENTS);
+        renderStudentsTable();
+        document.getElementById('last-event').innerHTML = '<div class="small-muted">Nenhum evento ainda.</div>';
+        alert('Dados removidos localmente.');
+      });
+
+      document.getElementById('search').addEventListener('input', (e)=>{
+        renderStudentsTable(e.currentTarget.value);
+      });
+
+      
+      document.getElementById('reader').innerHTML = '<div class="small-muted p-3">Scanner inativo. Clique em "Iniciar Scanner".</div>';
+    });
+
+    
+    window.addEventListener('beforeunload', ()=> {
+      if(html5QrCode) html5QrCode.stop?.();
+    });
+
+  </script>
+</body>
+</html>
